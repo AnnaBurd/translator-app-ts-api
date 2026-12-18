@@ -1,53 +1,8 @@
 import { Model, Schema, model } from "mongoose";
 import bcrypt from "bcrypt";
 
-/* Note: 
-To correctly calculate monthly tokens usage per user, the values are reset to 0 on the first day of each month.
-
-This is done by a MongoDB trigger function: 
-exports = function () {
-  const db = context.services.get("Cluster0").db("translator");
-  const usersCollection = db.collection("users");
-  const documentsCollection = db.collection("docs");
-  
-  const currentDate = new Date();
-  const startingDate = new Date(
-    currentDate.getFullYear(),
-    currentDate.getMonth(),
-    1
-  );
-
-  const updateUsersUsage = async () => {
-    const activeUsersUsageStatsThisMonth = await usersCollection
-      .find(
-        { tokensUsedMonth: { $gt: 0 } },
-        { tokensUsedMonth: 1, wordsTranslatedMonth: 1 }
-      )
-      .toArray();
-
-    // Save statistics for current month into the history
-    activeUsersUsageStatsThisMonth.forEach(async (user) => {
-      console.log("user", JSON.stringify(user));
-
-      const documentsChangedThisMonth = await documentsCollection
-        .find(
-          { owner: user._id, changedAt: {$gt: startingDate}},
-          { changedAt: 1 }
-        )
-        .toArray();
-
-      usersCollection.findOneAndUpdate({_id: user._id}, {$push: {tokenUsageStats: {tokensUsedMonth: user.tokensUsedMonth, wordsTranslatedMonth: user.wordsTranslatedMonth, documentsChangedMonth: documentsChangedThisMonth.length, date: currentDate}}})
-    });
-    
-    // Clear statistics for next month
-    usersCollection.updateMany({}, {$set: {tokensUsedMonth: 0, wordsTranslatedMonth: 0}});
-  };
-
-  updateUsersUsage();
-};
-
-
-For correct work of the trigger function, the cluster should be "Linked Data Source" - there is a "Link" button in the Add Trigger window.
+/* Note:
+Monthly usage counters (tokensUsedMonth, wordsTranslatedMonth) are saved into tokenUsageStats and reset to 0 on the first request of each new month, see services/settings/usage-rollover.ts (this replaced the old Atlas scheduled trigger). usageMonth ("YYYY-MM", UTC) is the month the counters belong to.
 */
 
 export enum Role {
@@ -76,6 +31,7 @@ export interface IUser {
   wordsTranslatedMonth: number;
   tokensUsedTotal: number;
   tokenUsageStats: Array<ITokenUsageStats>;
+  usageMonth?: string;
   status: "active" | "inactive" | "blocked";
   photoUrl?: string;
 }
@@ -113,6 +69,10 @@ const schema = new Schema<IUser, UserModel, IUserMethods>({
       date: Date,
     },
   ],
+  usageMonth: {
+    type: String,
+    default: () => new Date().toISOString().slice(0, 7),
+  },
   status: { type: String, default: "inactive" },
   photoUrl: String,
 });
