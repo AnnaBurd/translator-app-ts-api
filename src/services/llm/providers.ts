@@ -36,7 +36,13 @@ const definitions: ProviderDefinition[] = [
     baseURL: () =>
       process.env.GEMINI_BASE_URL ||
       "https://generativelanguage.googleapis.com/v1beta/openai/",
-    defaultModels: ["gemini-2.5-flash", "gemini-2.5-flash-lite"],
+    // "-latest" aliases follow Google's current Flash models, so they are never retired
+    defaultModels: [
+      "gemini-flash-latest",
+      "gemini-flash-lite-latest",
+      "gemini-3.8-flash",
+      "gemini-3.7-flash",
+    ],
     reasoningEffort: "low",
   },
   {
@@ -119,7 +125,7 @@ export const getProviderClient = (provider: string) => {
       apiKey,
       baseURL: definition.baseURL(),
       maxRetries: 0, // retries are handled with exponential backoff in fetch-llm.ts
-      timeout: 1000 * 120,
+      timeout: 1000 * 240, // free tiers can take minutes under load
     });
     clients.set(definition.id, client);
   }
