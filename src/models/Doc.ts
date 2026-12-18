@@ -77,13 +77,13 @@ const schema = new Schema<IDoc>({
       relevantBlockId: String,
       attachToPrompt: Boolean,
       tokens: { type: Number, default: 0 },
-      timestamp: { type: Date, default: Date.now() },
+      timestamp: { type: Date, default: Date.now },
     },
   ],
   tokensUsed: { type: Number, default: 0 },
   createdAt: {
     type: Date,
-    default: Date.now(),
+    default: Date.now,
   },
   changedAt: {
     type: Date,
@@ -92,8 +92,7 @@ const schema = new Schema<IDoc>({
 });
 
 schema.index({ owner: 1 });
-schema.index({ slug: 1 });
-schema.index({ lastChangedAt: -1 });
+schema.index({ owner: 1, changedAt: -1 });
 
 // Update changed at timestamp on document save
 schema.pre("save", async function (next) {

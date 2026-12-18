@@ -98,7 +98,7 @@ const schema = new Schema<IUser, UserModel, IUserMethods>({
   },
   password: { type: String, required: true },
   role: { type: String, default: Role.User },
-  registrationDate: { type: Date, default: Date.now() },
+  registrationDate: { type: Date, default: Date.now },
   isBlocked: { type: Boolean },
   isDeleted: { type: Boolean },
   tokensLimit: { type: Number, default: 0 },
@@ -117,7 +117,6 @@ const schema = new Schema<IUser, UserModel, IUserMethods>({
   photoUrl: String,
 });
 
-schema.index({ email: 1 });
 schema.index({ status: 1 });
 
 // Implement method for password hashing

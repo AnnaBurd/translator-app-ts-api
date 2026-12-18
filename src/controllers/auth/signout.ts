@@ -36,7 +36,7 @@ export const signout: RequestHandler = async (req, res, next) => {
     const [currentUserInfo, refreshTokenValue] = await verifyRefreshToken(req);
 
     // Delete refresh token from the database
-    await RefreshToken.findOneAndRemove({
+    await RefreshToken.findOneAndDelete({
       user: currentUserInfo.userid,
       value: refreshTokenValue,
     });
