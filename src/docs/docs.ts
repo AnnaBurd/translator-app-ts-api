@@ -1,25 +1,23 @@
+import path from "path";
+import { fileURLToPath } from "url";
 import swaggerJSDoc from "swagger-jsdoc";
 
 const swaggerDefinition = {
   openapi: "3.0.0",
   info: {
     title: "Translator App API",
-    version: "1.0.0",
+    version: "2.0.0",
     description:
-      "Empowered by advanced AI model APIs (Open AI / Azure), this application facilitates seamless translations of technical documentation based on context. <br/><br/> Here you can find full API reference for the **[Translator App](https://translatorai.tech/)** *([View GitHub](https://github.com/AnnaBurd/translator-app-ts-api))*",
+      "Empowered by LLM APIs (Gemini / OpenAI / Workers AI / OpenRouter, switchable by the admin), this application facilitates seamless translations of technical documentation based on context. <br/><br/> Here you can find full API reference for the **[Translator App](https://geotranslate.app/)** *([View GitHub](https://github.com/AnnaBurd/translator-app-ts-api))*",
     license: {
       name: "MIT",
       url: "https://spdx.org/licenses/MIT.html",
     },
-    contact: {
-      name: "developers team",
-      email: "manuta1992@gmail.com",
-    },
   },
   servers: [
-    { url: "http://192.168.1.8:3000", description: "Development server" },
+    { url: "http://localhost:3000", description: "Development server" },
     {
-      url: "https://translator-app-api.azurewebsites.net",
+      url: "https://api.geotranslate.app",
       description: "Production server",
     },
   ],
@@ -34,9 +32,13 @@ const swaggerDefinition = {
   },
 };
 
-const options = {
-  swaggerDefinition,
-  apis: ["./src/controllers/**/*.ts"],
-};
+// Controllers' JSDoc comments: .ts sources in development, compiled .js files in the production build
+const controllersPath = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../controllers/**/*.{ts,js}"
+);
 
-export const swaggerSpec = swaggerJSDoc(options);
+export const swaggerSpec = swaggerJSDoc({
+  swaggerDefinition,
+  apis: [controllersPath.replaceAll("\\", "/")],
+});
