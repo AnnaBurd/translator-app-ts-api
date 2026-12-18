@@ -5,7 +5,7 @@ services:
     name: translator-app-api
     runtime: docker
     plan: free
-    region: frankfurt
+    region: singapore # same region as the Atlas cluster (AWS ap-southeast-1)
     branch: main
     autoDeploy: true
     dockerfilePath: ./Dockerfile
