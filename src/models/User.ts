@@ -121,14 +121,14 @@ schema.index({ status: 1 });
 
 // Implement method for password hashing
 schema.method("hashPassword", async function hashPassword() {
-  this.password = await bcrypt.hash(this.password, 12);
+  this.password = await bcrypt.hash(this.password as string, 12);
 });
 
 // Implement method for checking hashed passwords
 schema.method(
   "isCorrectPassword",
   async function isCorrectPassword(inputPassword: string) {
-    return await bcrypt.compare(inputPassword, this.password);
+    return await bcrypt.compare(inputPassword, this.password as string);
   }
 );
 
