@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true
+  },
+  "include": ["src", "scripts"],
+  "exclude": ["scripts/dataset/_loader-word-docs.ts", "scripts/dataset/_loader-new-doc.ts", "scripts/dataset/_loader-test.ts"]
+}

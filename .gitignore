@@ -10,7 +10,10 @@ lerna-debug.log*
 # Data sources
 data/
 public/uploads/
+scripts/dataset/_data-sources-list.ts
 src/services/datastore/dataset/*
+_private/
+*.csv
 
 # Deployment details
 .azure/
@@ -139,4 +142,5 @@ build/
 .yarn/install-state.gz
 .pnp.*
 src/services/datastore/dataset/examples.ts
+scripts/dataset/examples.ts
 src/services/datastore/dataset/_data-sources-list.ts

@@ -9,9 +9,7 @@ import RefreshToken from "../../models/RefreshToken.js";
 import { Document, Types } from "mongoose";
 
 const TOKEN_NAME = REFRESH_TOKEN_NAME || "app-refresh-token";
-const TOKEN_EXPIRES_IN = REFRESH_TOKEN_EXPIRES_IN
-  ? +REFRESH_TOKEN_EXPIRES_IN
-  : 10 * 24 * 60 * 60 * 1000;
+const TOKEN_EXPIRES_IN = Number(REFRESH_TOKEN_EXPIRES_IN) || 10 * 24 * 60 * 60 * 1000; // milliseconds
 
 // Set up httpOnly cookie with refresh token value (stored by client browser)
 export const attachRefreshToken = (value: string, res: Response) => {
@@ -27,7 +25,7 @@ export const attachRefreshToken = (value: string, res: Response) => {
   // Production mode
   return res.cookie(TOKEN_NAME, value, {
     maxAge: TOKEN_EXPIRES_IN,
-    sameSite: "none",
+    sameSite: "lax", // frontend and api share the same site (geotranslate.app / api.geotranslate.app)
     secure: true,
     httpOnly: true,
   });
@@ -44,7 +42,7 @@ export const detatchRefreshToken = (res: Response) => {
   return res.clearCookie(TOKEN_NAME, {
     httpOnly: true,
     secure: true,
-    sameSite: "none",
+    sameSite: "lax", // frontend and api share the same site (geotranslate.app / api.geotranslate.app)
   });
 };
 

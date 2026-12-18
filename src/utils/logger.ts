@@ -1,4 +1,5 @@
 import { format, createLogger, transports } from "winston";
+import { FILE_LOG_LEVEL, FILE_LOG_PATH, LOG_LEVEL } from "../config.js";
 
 /* Log levels from least (6-Silly) to most (0-Error) important:
       logger.silly("Silly");
@@ -47,17 +48,23 @@ const consoleLogFormat = format.combine(
 );
 
 const logger = createLogger({
-  level: process.env.LOG_LEVEL,
+  level: LOG_LEVEL,
   transports: [
     new transports.Console({
       format: consoleLogFormat,
     }),
-    new transports.File({
-      filename: "logs/server.log",
-      level: process.env.FILE_LOG_LEVEL,
-      format: fileLogFormat,
-    }),
   ],
 });
+
+// Hosting platforms collect stdout, so file logging is opt-in
+if (FILE_LOG_PATH) {
+  logger.add(
+    new transports.File({
+      filename: FILE_LOG_PATH,
+      level: FILE_LOG_LEVEL,
+      format: fileLogFormat,
+    })
+  );
+}
 
 export default logger;

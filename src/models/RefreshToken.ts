@@ -17,7 +17,7 @@ const schema = new Schema<IRefreshToken>({
   user: { type: Schema.Types.ObjectId, ref: "User", required: true },
   value: String,
   expires: Date,
-  created: { type: Date, default: Date.now() },
+  created: { type: Date, default: Date.now },
 });
 
 schema.index({ user: 1 });

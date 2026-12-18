@@ -1,16 +1,10 @@
-import { ChatCompletionRequestMessageRoleEnum as APIRole } from "openai";
-
-import { getPromptExamples } from "../datastore/store-local.js";
+import { getPromptExamples } from "../datastore/store-atlas.js";
+import { getGlossary } from "../datastore/glossary.js";
 
 import { Block, Language } from "../../models/Doc.js";
 import { APIMessage, EditOption } from "./translation.js";
 
 import { promptSettings } from "./translation.config.js";
-
-import {
-  hardcodedExamples,
-  hardcodedExamplesLength,
-} from "../datastore/dataset/examples.js";
 
 import logger from "../../utils/logger.js";
 
@@ -51,7 +45,7 @@ export const generatePrompt = async (
   // If it is a new document, generate initial system message which describes the role the model should play
   if (isFirstMessage) {
     const initialSystemMessage = {
-      role: APIRole.System,
+      role: "system" as const,
       content: modelSystemRoles.geologyExpert,
     };
 
@@ -109,6 +103,19 @@ export const generatePrompt = async (
   //   \t • ${prompt.map((msg) => msg.content).join("\n\t • ")}`
   // );
 
+  const originLang = originalLanguage === "vn" ? "vn" : "ru";
+  const secondLang = originalLanguage === "vn" ? "ru" : "vn";
+
+  // Company terminology from the glossary collection (always attached)
+  const glossary = await getGlossary();
+  const hardcodedTerminology =
+    glossary.length > 0
+      ? `🤍🤍🤍 Make sure to correctly translate the following company-related terminology:
+${glossary
+  .map((pair) => `${pair[originLang]} ♦ ${pair[secondLang]}`)
+  .join(" 🤍\n")} 🤍\n`
+      : "";
+
   // Find similar translation pairs in the vector store (similarity search) and attach to prompt
   const similarTexts = await getPromptExamples(
     userInput,
@@ -119,44 +126,19 @@ export const generatePrompt = async (
       promptSettings.maxPromptLength -
         promptSettings.maxInputLength - // Leave some space for the user input
         promptLength - // Already attached messages
-        hardcodedExamplesLength // Leave some space for the hardcoded examples
+        hardcodedTerminology.length // Leave some space for the terminology
     ) // Fill the prompt with examples from vector store up to the limit, but leave space for user input
   );
 
-  // const hardcodedExamplesText = `Make sure to correctly translate the following company-related terminology:♦${hardcodedExamples
-  //   .map(
-  //     (pair) =>
-  //       `${pair[originalLanguage === "vn" ? "vn" : "ru"]}🤍${
-  //         pair[originalLanguage === "vn" ? "ru" : "vn"]
-  //       }`
-  //   )
-  //   .join("♦")}`;
-
-  // const examples =
-  //   similarTexts.length > 0
-  //     ? "Also use the following examples for reference, especially company-related terminology like well names or department names:♦" +
-  //       similarTexts.map((pair, i) => `${pair[0]}🤍${pair[1]}`).join("♦") +
-  //       "♦"
-  //     : "";
-
-  const originLang = originalLanguage === "vn" ? "vn" : "ru";
-  const secondLang = originalLanguage === "vn" ? "ru" : "vn";
-
-  const examplesForReference = `🤍🤍🤍 Use the following examples for reference, especially company-related terminology like well, oil fields or department names:
-${
-  similarTexts.length <= 0
-    ? ""
-    : similarTexts.map((pair) => `${pair[0]} ♦ ${pair[1]}`).join(" 🤍\n")
-} 🤍\n`;
-
-  const hardcodedTerminology = `🤍🤍🤍 Make sure to correctly translate the following company-related terminology:
-${hardcodedExamples
-  .map((pair) => `${pair[originLang]} ♦ ${pair[secondLang]}`)
-  .join(" 🤍\n")} 🤍\n`;
+  const examplesForReference =
+    similarTexts.length > 0
+      ? `🤍🤍🤍 Use the following examples for reference, especially company-related terminology like well, oil fields or department names:
+${similarTexts.map((pair) => `${pair[0]} ♦ ${pair[1]}`).join(" 🤍\n")} 🤍\n`
+      : "";
 
   const command = `🤍🤍🤍 Translate from ${languages[originalLanguage]} to ${languages[translationLanguage]}`;
 
-  const promptText = `${command}, make sure to make no grammar or spelling mistakes, improve readability if possible but keep translation accurate.
+  const promptText = `${command}, make sure to make no grammar or spelling mistakes, improve readability if possible but keep translation accurate. Reply with the translated text only: no introduction, explanations, notes, quotes or markdown.
 ${hardcodedTerminology}${examplesForReference}
 
 
@@ -166,7 +148,7 @@ ${hardcodedTerminology}${examplesForReference}
 ${userInput}`;
 
   const newPromptMessage = {
-    role: APIRole.User,
+    role: "user" as const,
     content: promptText,
   };
 

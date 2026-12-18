@@ -8,6 +8,7 @@ import {
   getUserProfile,
   getUserProfileDetails,
   manageUserAccount,
+  getUserPhoto,
   updateUserProfile,
 } from "../controllers/user/user.js";
 
@@ -28,6 +29,7 @@ router.post("/signin", signin);
 router.post("/reset", reset);
 router.post("/confirm-reset", confirmReset);
 router.get("/signout", signout);
+router.get("/:id/photo", getUserPhoto);
 
 // For signed in users:
 router.use(protectRoute);

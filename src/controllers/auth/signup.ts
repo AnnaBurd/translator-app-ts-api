@@ -4,6 +4,7 @@ import { attachRefreshToken, saveRefreshToken } from "./refreshTokenHelper.js";
 import { sendNotificationOnNewUser } from "../../services/emails/email.js";
 import User from "../../models/User.js";
 import logger from "../../utils/logger.js";
+import { getClientUrl } from "../../utils/client-url.js";
 
 /* Handle registration of new user accounts, requires new user email (unique) and password. */
 /**
@@ -81,7 +82,7 @@ export const signup: RequestHandler = async (req, res, next) => {
     await saveRefreshToken(newUser, refreshTokenValue);
 
     // Notify admin about new user
-    sendNotificationOnNewUser(newUser.email);
+    sendNotificationOnNewUser(newUser.email, getClientUrl(req));
 
     // Send response with attached tokens back to user
     attachRefreshToken(refreshTokenValue, res)

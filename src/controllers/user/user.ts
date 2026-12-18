@@ -5,6 +5,7 @@ import { deleteUserProfile } from "./deleteUserProfile.js";
 import { getAllUserAccounts } from "./getAllUserAccounts.js";
 import { getAllUserAccountsUsageStats } from "./getAllUserAccountsUsageStats.js";
 import { manageUserAccount } from "./manageUserAccount.js";
+import { getUserPhoto } from "./getUserPhoto.js";
 
 export {
   getUserProfile,
@@ -14,4 +15,5 @@ export {
   getAllUserAccounts,
   getAllUserAccountsUsageStats,
   manageUserAccount,
+  getUserPhoto,
 };

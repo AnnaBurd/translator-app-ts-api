@@ -18,13 +18,13 @@ import {
 } from "../../config.js";
 import { AppError, AppErrorName } from "../../middlewares/errorHandler.js";
 
-const refreshTokenExpiresIn = REFRESH_TOKEN_EXPIRES_IN
-  ? +REFRESH_TOKEN_EXPIRES_IN
-  : 10 * 24 * 60 * 60 * 1000;
+// Note on units: REFRESH_TOKEN_EXPIRES_IN is in milliseconds (also used for the cookie maxAge and the database TTL),
+// ACCESS_TOKEN_EXPIRES_IN is in seconds. jsonwebtoken expects seconds.
+const refreshTokenExpiresIn = Math.floor(
+  (Number(REFRESH_TOKEN_EXPIRES_IN) || 10 * 24 * 60 * 60 * 1000) / 1000
+);
 
-const accessTokenExpiresIn = ACCESS_TOKEN_EXPIRES_IN
-  ? +ACCESS_TOKEN_EXPIRES_IN
-  : 1000 * 60 * 5;
+const accessTokenExpiresIn = Number(ACCESS_TOKEN_EXPIRES_IN) || 60 * 60;
 
 const issueRefreshToken = (user: HydratedDocument<IUser>) => {
   const payload: UserInfoPayload = { userid: user._id.toString() };

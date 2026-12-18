@@ -3,6 +3,7 @@ import { sendWelcomeEmail } from "../../services/emails/email.js";
 import User from "../../models/User.js";
 import { AppError, AppErrorName } from "../../middlewares/errorHandler.js";
 import logger from "../../utils/logger.js";
+import { getClientUrl } from "../../utils/client-url.js";
 
 /* Manage user account - block/unblock user, add tokens to user account limit */
 /**
@@ -109,7 +110,7 @@ export const manageUserAccount: RequestHandler = async (req, res, next) => {
 
       const userDoc = await User.findById(updatedUser._id, { email: 1 });
 
-      sendWelcomeEmail(userDoc?.email!);
+      sendWelcomeEmail(userDoc?.email!, getClientUrl(req));
     }
 
     // Send updated fields back to client

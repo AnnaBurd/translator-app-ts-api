@@ -1,53 +1,8 @@
 import { Model, Schema, model } from "mongoose";
 import bcrypt from "bcrypt";
 
-/* Note: 
-To correctly calculate monthly tokens usage per user, the values are reset to 0 on the first day of each month.
-
-This is done by a MongoDB trigger function: 
-exports = function () {
-  const db = context.services.get("Cluster0").db("translator");
-  const usersCollection = db.collection("users");
-  const documentsCollection = db.collection("docs");
-  
-  const currentDate = new Date();
-  const startingDate = new Date(
-    currentDate.getFullYear(),
-    currentDate.getMonth(),
-    1
-  );
-
-  const updateUsersUsage = async () => {
-    const activeUsersUsageStatsThisMonth = await usersCollection
-      .find(
-        { tokensUsedMonth: { $gt: 0 } },
-        { tokensUsedMonth: 1, wordsTranslatedMonth: 1 }
-      )
-      .toArray();
-
-    // Save statistics for current month into the history
-    activeUsersUsageStatsThisMonth.forEach(async (user) => {
-      console.log("user", JSON.stringify(user));
-
-      const documentsChangedThisMonth = await documentsCollection
-        .find(
-          { owner: user._id, changedAt: {$gt: startingDate}},
-          { changedAt: 1 }
-        )
-        .toArray();
-
-      usersCollection.findOneAndUpdate({_id: user._id}, {$push: {tokenUsageStats: {tokensUsedMonth: user.tokensUsedMonth, wordsTranslatedMonth: user.wordsTranslatedMonth, documentsChangedMonth: documentsChangedThisMonth.length, date: currentDate}}})
-    });
-    
-    // Clear statistics for next month
-    usersCollection.updateMany({}, {$set: {tokensUsedMonth: 0, wordsTranslatedMonth: 0}});
-  };
-
-  updateUsersUsage();
-};
-
-
-For correct work of the trigger function, the cluster should be "Linked Data Source" - there is a "Link" button in the Add Trigger window.
+/* Note:
+Monthly usage counters (tokensUsedMonth, wordsTranslatedMonth) are saved into tokenUsageStats and reset to 0 on the first request of each new month, see services/settings/usage-rollover.ts (this replaced the old Atlas scheduled trigger). usageMonth ("YYYY-MM", UTC) is the month the counters belong to.
 */
 
 export enum Role {
@@ -76,8 +31,16 @@ export interface IUser {
   wordsTranslatedMonth: number;
   tokensUsedTotal: number;
   tokenUsageStats: Array<ITokenUsageStats>;
+  usageMonth?: string;
   status: "active" | "inactive" | "blocked";
   photoUrl?: string;
+  photo?: IUserPhoto;
+}
+
+export interface IUserPhoto {
+  data: Buffer;
+  contentType: string;
+  updatedAt: Date;
 }
 
 export interface IUserMethods {
@@ -98,7 +61,7 @@ const schema = new Schema<IUser, UserModel, IUserMethods>({
   },
   password: { type: String, required: true },
   role: { type: String, default: Role.User },
-  registrationDate: { type: Date, default: Date.now() },
+  registrationDate: { type: Date, default: Date.now },
   isBlocked: { type: Boolean },
   isDeleted: { type: Boolean },
   tokensLimit: { type: Number, default: 0 },
@@ -113,23 +76,35 @@ const schema = new Schema<IUser, UserModel, IUserMethods>({
       date: Date,
     },
   ],
+  usageMonth: {
+    type: String,
+    default: () => new Date().toISOString().slice(0, 7),
+  },
   status: { type: String, default: "inactive" },
-  photoUrl: String,
+  photoUrl: String, // relative url of the photo endpoint, e.g. /api/users/<id>/photo?v=<timestamp>
+  // Avatar bytes (compressed to ~256x256 WebP by the client), excluded from queries unless selected explicitly with "+photo"
+  photo: {
+    type: {
+      data: Buffer,
+      contentType: String,
+      updatedAt: Date,
+    },
+    select: false,
+  },
 });
 
-schema.index({ email: 1 });
 schema.index({ status: 1 });
 
 // Implement method for password hashing
 schema.method("hashPassword", async function hashPassword() {
-  this.password = await bcrypt.hash(this.password, 12);
+  this.password = await bcrypt.hash(this.password as string, 12);
 });
 
 // Implement method for checking hashed passwords
 schema.method(
   "isCorrectPassword",
   async function isCorrectPassword(inputPassword: string) {
-    return await bcrypt.compare(inputPassword, this.password);
+    return await bcrypt.compare(inputPassword, this.password as string);
   }
 );
 

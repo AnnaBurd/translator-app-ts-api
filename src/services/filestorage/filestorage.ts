@@ -1,44 +1,27 @@
-import fs from "fs";
 import multer from "multer";
+import { AppError, AppErrorName } from "../../middlewares/errorHandler.js";
 
-// Option 1: default upload to public folder
-// const upload = multer({ dest: "./public/data/uploads/" });
+/* Profile photo upload.
 
-// Option 2: upload to public folder with custom filename
-// const storage = multer.diskStorage({
-//   destination: function (req, file, cb) {
-//     const path = `./public/uploads/avatars/${new Date().getFullYear()}/${
-//       new Date().getMonth() + 1
-//     }`;
-//     fs.mkdirSync(path, { recursive: true });
+The client resizes photos to ~256x256 WebP before uploading, so files are small. They are kept in memory and stored in the user document (User.photo).
+The size limit is only a guard against clients that skip the compression. */
 
-//     cb(null, path);
-//   },
-//   filename: function (req, file, cb) {
-//     const filetype = file.mimetype.split("/")[1];
-
-//     const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-//     cb(null, "profilePicture" + "-" + uniqueSuffix + "." + filetype);
-//   },
-// });
-
-// const upload = multer({ storage: storage, limits: { fileSize: 2000000 } });
-
-// export const removeUploadedFile = (path: string) => {
-//   fs.unlink(path, (err) => {
-//     if (err) {
-//       console.error(err);
-//       return;
-//     }
-//   });
-// };
-
-// Option 3: in memory multer storage and later upload to azure blob storage
-const inmemoryStorage = multer.memoryStorage();
+export const MAX_PHOTO_SIZE = 200 * 1024; // 200 KB
+export const ALLOWED_PHOTO_TYPES = ["image/webp", "image/jpeg", "image/png"];
 
 const upload = multer({
-  storage: inmemoryStorage,
-  limits: { fileSize: 2000000 },
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_PHOTO_SIZE, files: 1 },
+  fileFilter: (_req, file, callback) => {
+    if (ALLOWED_PHOTO_TYPES.includes(file.mimetype)) return callback(null, true);
+
+    callback(
+      new AppError(
+        AppErrorName.ValidationError,
+        `Unsupported photo format ${file.mimetype}, use WebP, JPEG or PNG`
+      )
+    );
+  },
 });
 
 export default upload.single("selectedImage");

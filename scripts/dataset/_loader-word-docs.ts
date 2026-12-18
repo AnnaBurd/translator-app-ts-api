@@ -1,13 +1,17 @@
+/* Usage: npm run parse-docx  (needs scripts/dataset/_data-sources-list.ts, gitignored, listing the vn/ru .docx pairs from ../data_sources) */
+
 /* Parse word documents into original and translation paragraphs pairs and save them to csv file */
 
-import { deleteFileIfExists, writeToExistingOrCreateFile } from "../utils.js";
-import { Language } from "../../../models/Doc.js";
+import { deleteFileIfExists, writeToExistingOrCreateFile } from "./utils.js";
+import { Language } from "../../src/models/Doc.js";
 import { loadDocxDocumentContent } from "./_loadDocxDocumentContent.js";
 import {
   SourceDocumentPair,
   sourceDocumentPairs,
 } from "./_data-sources-list.js";
-import { rawData as outputCSVFilePath } from "../../../config.js";
+// Output: raw (not yet hand-checked) pairs. Never commit it: the data is private.
+const outputCSVFilePath =
+  process.env.RAW_SAMPLES_PATH || "./data/sample_translation_data.csv";
 const rewriteOutputFile = true;
 
 // 1. Data preparation step

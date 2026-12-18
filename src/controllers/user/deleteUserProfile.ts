@@ -73,7 +73,7 @@ export const deleteUserProfile: RequestHandler = async (req, res, next) => {
     );
 
     // Delete all tokens previously issued to user
-    await RefreshToken.deleteMany({ owner: req.currentUserId });
+    await RefreshToken.deleteMany({ user: req.currentUserId });
 
     // Inform browser on client side that refresh token cookie should be deleted
     // Note: short-living access token is still active, client side is expected to delete it
