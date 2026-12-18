@@ -1,22 +1,31 @@
 # syntax=docker/dockerfile:1
-# Pull base image from the docker hub
-FROM node:18.13.0
 
-# Create working directory, later used as the application root ./
+# ---- Build: compile TypeScript ----
+FROM node:22-slim AS build
 WORKDIR /app
 
-# First copy list of npm dependencies
-COPY ["package.json", "package-lock.json*", "./"]
+COPY package.json package-lock.json ./
+RUN npm ci
 
-# Install production dependencies with npm (*npm is included in base image)
-# And make sure that no file has UID or GID bigger than 65535 (resolves npm bug with tfjs-node)
-RUN npm ci --omit=dev && chown -R root:root /app/node_modules/@tensorflow/tfjs-node/lib/napi-v8/tfjs_binding.node
+COPY tsconfig.json ./
+COPY scripts/copy-assets.mjs ./scripts/
+COPY src ./src
+RUN npm run build
 
-# Copy application files, except those in .dockerignore
-COPY . .
+# ---- Runtime: production dependencies + compiled code only ----
+FROM node:22-slim
+WORKDIR /app
+ENV NODE_ENV=production \
+    PORT=3000
 
-# Inform docker that the container will listen to port 3000
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+
+COPY --from=build /app/build ./build
+
+# The image never contains data/ or .env: the dataset lives in the database, secrets come from the platform
+USER node
 EXPOSE 3000
 
-# Command to run the application = npm run start
-CMD [ "npm", "run", "start" ]
+# Keep the heap small enough for 256-512 MB instances
+CMD ["node", "--max-old-space-size=256", "build/server.js"]

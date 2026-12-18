@@ -1,0 +1,56 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# Apply once from the Render dashboard (New > Blueprint > this repo). Secret values are set in the dashboard, never here.
+services:
+  - type: web
+    name: translator-app-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeploy: true
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: CLIENT_URLS
+        value: https://geotranslate.app,https://www.geotranslate.app,https://translate.annaburd.me
+      - key: EMAIL_FROM
+        value: Translator App <noreply@geotranslate.app>
+      - key: REFRESH_TOKEN_NAME
+        value: translator-app-refresh-token
+      - key: REFRESH_TOKEN_EXPIRES_IN
+        value: "604800000"
+      - key: ACCESS_TOKEN_EXPIRES_IN
+        value: "3600"
+      - key: EMBEDDINGS_MODEL
+        value: "@cf/baai/bge-m3"
+      - key: EMBEDDINGS_DIMENSIONS
+        value: "1024"
+      # Secrets and per-environment values: set in the Render dashboard
+      - key: DATABASE_URL
+        sync: false
+      - key: REFRESH_TOKEN_TOP_SECRET
+        sync: false
+      - key: ACCESS_TOKEN_TOP_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: NOTIFICATIONS_EMAIL
+        sync: false
+      - key: LLM_DEFAULT
+        sync: false
+      - key: LLM_MONTHLY_TOKEN_BUDGET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_AI_TOKEN
+        sync: false

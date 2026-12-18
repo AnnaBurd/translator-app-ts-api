@@ -1,11 +1,15 @@
+# Only package files, tsconfig, src/ and scripts/copy-assets.mjs are copied explicitly by the Dockerfile.
+# This list keeps the build context small and private files out of it.
 node_modules
-npm-debug.log
+build
+data
+_private
 logs
-.azure
+.env
+.env.*
+*.csv
+.git
+.github
 .vscode
-tsconfig.json
-nodemon.json
-.md
-
-src
-!/src/services/emails/templates/*
+.azure
+scripts/dataset
