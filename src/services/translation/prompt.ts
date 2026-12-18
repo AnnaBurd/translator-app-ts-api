@@ -138,7 +138,7 @@ ${similarTexts.map((pair) => `${pair[0]} ♦ ${pair[1]}`).join(" 🤍\n")} 🤍\
 
   const command = `🤍🤍🤍 Translate from ${languages[originalLanguage]} to ${languages[translationLanguage]}`;
 
-  const promptText = `${command}, make sure to make no grammar or spelling mistakes, improve readability if possible but keep translation accurate.
+  const promptText = `${command}, make sure to make no grammar or spelling mistakes, improve readability if possible but keep translation accurate. Reply with the translated text only: no introduction, explanations, notes, quotes or markdown.
 ${hardcodedTerminology}${examplesForReference}
 
 
