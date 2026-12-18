@@ -1,62 +1,63 @@
-// Load variables from .env file to the node environment
+// Load variables from .env file to the node environment (no-op in production, where the platform injects them)
 import * as dotenv from "dotenv";
-dotenv.config();
+dotenv.config({ quiet: true });
 
-// Export variables to be used in the application
+const list = (value?: string) =>
+  (value || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+// Application
 export const NODE_ENV = process.env.NODE_ENV;
 export const PORT = process.env.PORT;
 
-export const CLIENT_URL = process.env.CLIENT_URL;
+// Frontend origins allowed by CORS. The first one is the canonical frontend url (used in emails when the request origin is unknown).
+export const CLIENT_URLS = list(process.env.CLIENT_URLS).map((url) =>
+  url.replace(/\/+$/, "")
+);
+export const CLIENT_URL = CLIENT_URLS[0] || "http://localhost:5173";
 
+// Database
 export const DATABASE_URL = process.env.DATABASE_URL;
 
-export const EMAIL_ID = process.env.EMAIL_ID;
-export const EMAIL_PASSWORD = process.env.EMAIL_PASSWORD;
+// Email (Resend HTTP API)
+export const RESEND_API_KEY = process.env.RESEND_API_KEY;
+export const EMAIL_FROM =
+  process.env.EMAIL_FROM || "Translator App <noreply@geotranslate.app>";
 export const NOTIFICATIONS_EMAIL = process.env.NOTIFICATIONS_EMAIL;
 
-export const AI_KEY = process.env.AI_KEY;
+// LLM: default "<provider>:<model>", used until the admin picks another one in the dashboard
+export const LLM_DEFAULT = process.env.LLM_DEFAULT || "";
+export const LLM_MONTHLY_TOKEN_BUDGET = Number(
+  process.env.LLM_MONTHLY_TOKEN_BUDGET ?? 1_000_000
+);
 
-export const AZURE_OPENAI_KEY = process.env.AZURE_OPENAI_KEY;
-export const AZURE_OPENAI_ENDPOINT = process.env.AZURE_OPENAI_ENDPOINT;
-export const AZURE_MODEL_DEPLOYMENT_NAME =
-  process.env.AZURE_MODEL_DEPLOYMENT_NAME;
+// Cloudflare account (Workers AI chat + embeddings)
+export const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID;
+export const CLOUDFLARE_AI_TOKEN = process.env.CLOUDFLARE_AI_TOKEN;
 
+// Embeddings for example retrieval (any OpenAI-compatible /embeddings endpoint, Workers AI bge-m3 by default)
+export const EMBEDDINGS_MODEL = process.env.EMBEDDINGS_MODEL || "@cf/baai/bge-m3";
+export const EMBEDDINGS_DIMENSIONS = Number(
+  process.env.EMBEDDINGS_DIMENSIONS || 1024
+);
+export const EMBEDDINGS_BASE_URL =
+  process.env.EMBEDDINGS_BASE_URL ||
+  (CLOUDFLARE_ACCOUNT_ID
+    ? `https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/v1`
+    : undefined);
+export const EMBEDDINGS_API_KEY =
+  process.env.EMBEDDINGS_API_KEY || CLOUDFLARE_AI_TOKEN;
+
+// Auth
 export const REFRESH_TOKEN_TOP_SECRET = process.env.REFRESH_TOKEN_TOP_SECRET;
 export const ACCESS_TOKEN_TOP_SECRET = process.env.ACCESS_TOKEN_TOP_SECRET;
 export const REFRESH_TOKEN_NAME = process.env.REFRESH_TOKEN_NAME;
 export const REFRESH_TOKEN_EXPIRES_IN = process.env.REFRESH_TOKEN_EXPIRES_IN;
 export const ACCESS_TOKEN_EXPIRES_IN = process.env.ACCESS_TOKEN_EXPIRES_IN;
 
-export const LOG_LEVEL = process.env.LOG_LEVEL;
-export const FILE_LOG_LEVEL = process.env.FILE_LOG_LEVEL;
+// Logging (stdout always; a file only when FILE_LOG_PATH is set)
+export const LOG_LEVEL = process.env.LOG_LEVEL || "info";
+export const FILE_LOG_LEVEL = process.env.FILE_LOG_LEVEL || "info";
 export const FILE_LOG_PATH = process.env.FILE_LOG_PATH;
-
-export const rawData =
-  process.env.RAW_SAMPLES_PATH || "./data/sample_translation_data.csv";
-export const sampleData =
-  process.env.VERIFIED_SAMPLES_PATH ||
-  "./data/sample_translation_data_checked.csv";
-export const storePath =
-  process.env.VECTOR_DATA_STORE_PATH || "./data/vector_store_local";
-
-export const STORAGE_ACCOUNT_NAME = process.env.STORAGE_ACCOUNT_NAME;
-export const STORAGE_CONNECTION_STRING = process.env.STORAGE_CONNECTION_STRING;
-export const STORAGE_CONTAINER_NAME = process.env.STORAGE_CONTAINER_NAME;
-
-// console.log("Loaded environment variables: ");
-// console.log("NODE_ENV: ", NODE_ENV);
-// console.log("PORT: ", PORT);
-// console.log("CLIENT_URL: ", CLIENT_URL);
-// console.log("DATABASE_URL: ", DATABASE_URL);
-// console.log("EMAIL_ID: ", EMAIL_ID);
-// console.log("EMAIL_PASSWORD: ", EMAIL_PASSWORD);
-// console.log("NOTIFICATIONS_EMAIL: ", NOTIFICATIONS_EMAIL);
-// console.log("AI_KEY: ", AI_KEY);
-// console.log("REFRESH_TOKEN_TOP_SECRET: ", REFRESH_TOKEN_TOP_SECRET);
-// console.log("ACCESS_TOKEN_TOP_SECRET: ", ACCESS_TOKEN_TOP_SECRET);
-// console.log("REFRESH_TOKEN_NAME: ", REFRESH_TOKEN_NAME);
-// console.log("REFRESH_TOKEN_EXPIRES_IN: ", REFRESH_TOKEN_EXPIRES_IN);
-// console.log("ACCESS_TOKEN_EXPIRES_IN: ", ACCESS_TOKEN_EXPIRES_IN);
-// console.log("LOG_LEVEL: ", LOG_LEVEL);
-// console.log("FILE_LOG_LEVEL: ", FILE_LOG_LEVEL);
-// console.log("FILE_LOG_PATH: ", FILE_LOG_PATH);
