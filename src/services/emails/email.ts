@@ -1,146 +1,95 @@
-import fs from "fs";
-import util from "util";
-import nodemailer from "nodemailer";
+import fs from "fs/promises";
+import path from "path";
+import { fileURLToPath } from "url";
 import handlebars from "handlebars";
+import { Resend } from "resend";
 
 import {
   CLIENT_URL,
-  EMAIL_ID,
-  EMAIL_PASSWORD,
+  EMAIL_FROM,
   NOTIFICATIONS_EMAIL,
+  RESEND_API_KEY,
 } from "../../config.js";
+import logger from "../../utils/logger.js";
 
-const templatesPath = "./src/services/emails/templates";
-// Initialize nodemailer
-var transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: EMAIL_ID,
-    pass: EMAIL_PASSWORD,
-  },
-});
+/* Transactional emails, sent through the Resend HTTP API (no SMTP ports needed).
+Templates live next to this file and are copied into build/ by `npm run build`. */
 
-// Function to read the email template from the file
-const readFile = util.promisify(fs.readFile);
+const templatesPath = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "templates"
+);
 
-// Function to compile the Handlebars template
-async function compileTemplate(
-  templatePath: fs.PathOrFileDescriptor,
-  data: any
-) {
-  const source = await readFile(templatePath, "utf8");
-  const template = handlebars.compile(source);
+const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null;
+
+const templateCache = new Map<string, HandlebarsTemplateDelegate>();
+
+const compileTemplate = async (name: string, data: object) => {
+  let template = templateCache.get(name);
+  if (!template) {
+    const source = await fs.readFile(path.join(templatesPath, name), "utf8");
+    template = handlebars.compile(source);
+    templateCache.set(name, template);
+  }
   return template(data);
-}
+};
 
-export async function sendWelcomeEmail(email: string) {
-  const subject = "Welcome to the Translator App!";
-  const url = `${CLIENT_URL}dashboard`;
+/* Send an email without throwing: failures are logged, the request that triggered the email carries on */
+const sendEmail = async (
+  to: string | undefined,
+  subject: string,
+  template: string,
+  data: object
+) => {
+  if (!to) return;
 
-  console.log("📨 Mail service: sendWelcomeEmail to ", email);
+  if (!resend) {
+    logger.warn(
+      `📨 Mail service: RESEND_API_KEY is not set, skipping "${subject}" to ${to}`
+    );
+    return;
+  }
 
   try {
-    const compiledTemplate = await compileTemplate(
-      `${templatesPath}/welcome.hbs`,
-      {
-        url,
-      }
-    );
-
-    const mailOptions = {
-      from: `"Translator App" <${EMAIL_ID}>`,
-      to: email,
-      subject: subject,
-      html: compiledTemplate,
-    };
-
-    transporter.sendMail(mailOptions, (error, info) => {
-      if (error) {
-        console.error(
-          "📨 Mail service: Error sending email (welcome new user):",
-          error
-        );
-      } else {
-        console.log("📨 Mail service: Email sent successfully!", info.response);
-      }
+    const html = await compileTemplate(template, data);
+    const { data: result, error } = await resend.emails.send({
+      from: EMAIL_FROM,
+      to,
+      subject,
+      html,
     });
+
+    if (error) throw new Error(`${error.name}: ${error.message}`);
+    logger.info(`📨 Mail service: sent "${subject}" (${result?.id})`);
   } catch (error) {
-    console.error("📨 Mail service: Error compiling mail template:", error);
-  }
-}
-
-export async function sendNotificationOnNewUser(newUserEmail: string) {
-  const subject = "New user";
-  const url = `${CLIENT_URL}users`;
-
-  console.log("📨 Mail service: sendNotificationOnNewUser", newUserEmail);
-
-  try {
-    const compiledTemplate = await compileTemplate(
-      `${templatesPath}/new-user.hbs`,
-      {
-        newEmail: newUserEmail,
-        url,
-      }
+    logger.error(
+      `📨 Mail service: could not send "${subject}": ${(error as Error).message}`
     );
-
-    const mailOptions = {
-      from: `"Translator App" <${EMAIL_ID}>`,
-      to: NOTIFICATIONS_EMAIL,
-      subject: subject,
-      html: compiledTemplate,
-    };
-
-    transporter.sendMail(mailOptions, (error, info) => {
-      if (error) {
-        console.error(
-          "📨 Mail service: Error sending email (notification on new user):",
-          error
-        );
-      } else {
-        console.log("📨 Mail service: Email sent successfully!", info.response);
-      }
-    });
-  } catch (error) {
-    console.error("📨 Mail service: Error compiling mail template:", error);
   }
-}
-export async function sendPasswordResetLink(
+};
+
+export const sendWelcomeEmail = (email: string, clientUrl = CLIENT_URL) =>
+  sendEmail(email, "Welcome to the Translator App!", "welcome.hbs", {
+    url: `${clientUrl}/dashboard`,
+  });
+
+export const sendNotificationOnNewUser = (
+  newUserEmail: string,
+  clientUrl = CLIENT_URL
+) =>
+  sendEmail(NOTIFICATIONS_EMAIL, "New user", "new-user.hbs", {
+    newEmail: newUserEmail,
+    url: `${clientUrl}/users`,
+  });
+
+export const sendPasswordResetLink = (
   userEmail: string,
   token: string,
   url: string
-) {
-  const subject = "Password reset for Translator App";
-
-  console.log("📨 Mail service: sendPasswordResetLink");
-
-  try {
-    const compiledTemplate = await compileTemplate(
-      `${templatesPath}/password-reset.hbs`,
-      {
-        token,
-        url,
-      }
-    );
-
-    const mailOptions = {
-      from: `"Translator App" <${EMAIL_ID}>`,
-      to: userEmail,
-      subject: subject,
-      html: compiledTemplate,
-    };
-
-    transporter.sendMail(mailOptions, (error, info) => {
-      if (error) {
-        console.error(
-          "📨 Mail service: Error sending email (password reset url):",
-          error
-        );
-      } else {
-        console.log("📨 Mail service: Email sent successfully!", info.response);
-      }
-    });
-  } catch (error) {
-    console.error("📨 Mail service: Error compiling mail template:", error);
-  }
-}
+) =>
+  sendEmail(
+    userEmail,
+    "Password reset for Translator App",
+    "password-reset.hbs",
+    { token, url }
+  );

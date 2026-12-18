@@ -7,7 +7,7 @@ import User from "../../models/User.js";
 import logger from "../../utils/logger.js";
 import ResetToken from "../../models/ResetToken.js";
 import { sendPasswordResetLink } from "../../services/emails/email.js";
-import { CLIENT_URL } from "../../config.js";
+import { getClientUrl } from "../../utils/client-url.js";
 import { issueJWTTokens } from "./tokenHelper.js";
 
 /* Handle generation and delivery of password reset token / url  */
@@ -74,7 +74,7 @@ export const reset: RequestHandler = async (req, res, next) => {
     }).save();
 
     // Send email to user with the reset link and code
-    const resetUrl = `${CLIENT_URL}restore?token=${resetToken}&email=${user.email}`;
+    const resetUrl = `${getClientUrl(req)}/restore?token=${resetToken}&email=${encodeURIComponent(user.email)}`;
     sendPasswordResetLink(user.email, hashedResetToken, resetUrl);
 
     // Send response back to client, but do not include the token
