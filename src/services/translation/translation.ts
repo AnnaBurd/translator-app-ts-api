@@ -1,18 +1,22 @@
-import { ChatCompletionRequestMessageRoleEnum as APIRole } from "openai";
 import { Block, Language, TranslationBlock } from "../../models/Doc.js";
 
 import { generatePrompt } from "./prompt.js";
 
 import queue from "./queue.js";
 import { AppError, AppErrorName } from "../../middlewares/errorHandler.js";
-// import { fetchAPIResponse } from "./fetch-openai.js";
-import { fetchAPIResponse } from "./fetch-azure.js";
+import { ChatRole, fetchLLMResponse } from "../llm/fetch-llm.js";
+import {
+  addBudgetUsage,
+  assertBudgetAvailable,
+  getActiveModel,
+} from "../settings/settings.js";
 import logger from "../../utils/logger.js";
 
-const NUM_OF_TRANSLATION_ATTEMPTS = 10;
+// Retries when the model returns suspicious output (every retry costs tokens)
+const NUM_OF_TRANSLATION_ATTEMPTS = 3;
 
 export interface APIMessage {
-  role: APIRole;
+  role: ChatRole;
   content: string;
   relevantBlockId?: string;
   attachToPrompt?: boolean;
@@ -53,21 +57,37 @@ export const translateBlockContent = async (
   if (block.text.startsWith("+")) block.text = block.text.slice(1).trimStart();
   if (block.text.startsWith("-")) block.text = block.text.slice(1).trimStart();
 
+  // Refuse early when the app-wide monthly budget is spent
+  await assertBudgetAvailable();
+  const modelChoice = await getActiveModel();
+
   // Generate prompt based on previous history of document messages and on the examples from the sample translation dataset
   const maxTokens = Math.max(Math.round((block.text.length / 4) * 4), 100);
   const [prompt, newMessages] = await generatePrompt(block, history, options);
 
-  console.log(
-    "💬 Generated context-aware prompt (series of messages):",
-    prompt
+  logger.debug(
+    `💬 Generated context-aware prompt (series of messages): ${JSON.stringify(
+      prompt
+    )}`
   );
 
-  // Queue the request to OpenAI API (to avoid rate limit errors)
-  const apiResponse = await queue.add(() =>
-    fetchAPIResponse(prompt, {
-      maxTokens: maxTokens,
-    })
-  );
+  // Every attempt counts towards the app budget, including discarded ones
+  let tokensSpent = 0;
+  const requestTranslation = async () => {
+    // Queue the request to the LLM API (to avoid rate limit errors)
+    const response = await queue.add(() =>
+      fetchLLMResponse(prompt, modelChoice, { maxTokens })
+    );
+    if (response) tokensSpent += response[1].total_tokens;
+    return response;
+  };
+
+  let apiResponse;
+  try {
+    apiResponse = await requestTranslation();
+  } finally {
+    await addBudgetUsage(tokensSpent);
+  }
 
   if (!apiResponse)
     throw new AppError(
@@ -101,14 +121,19 @@ export const translateBlockContent = async (
       : `Translated text contains gibberish symbols`;
 
     logger.warn(`🔥 ${warningMessage}, trying again (${numOfAttempts})`);
+    logger.debug("Incorrect translation:\n" + translatedText);
 
-    console.log("Incorrect translation:\n" + translatedText);
-
-    const secondAttemptResponse = await queue.add(() =>
-      fetchAPIResponse(prompt, {
-        maxTokens: maxTokens,
-      })
-    );
+    let secondAttemptResponse;
+    const spentBefore = tokensSpent;
+    try {
+      secondAttemptResponse = await requestTranslation();
+    } catch (error) {
+      logger.warn(
+        `💬 Attempt ${numOfAttempts} failed: ${(error as Error).message}`
+      );
+    } finally {
+      await addBudgetUsage(tokensSpent - spentBefore);
+    }
 
     if (!secondAttemptResponse) {
       logger.warn(`💬 Attempt ${numOfAttempts} failed`);
@@ -142,7 +167,7 @@ export const translateBlockContent = async (
   newMessages[newMessages.length - 1].attachToPrompt =
     !translationIsStillSuspicious; // Do not attach to next prompts the user message that was not translated correctly
   newMessages.push({
-    role: APIRole.Assistant,
+    role: "assistant",
     content: translatedText,
     attachToPrompt: !translationIsStillSuspicious, // Do not attach to next prompts incorrect translations
     relevantBlockId: block.blockId,
