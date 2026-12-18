@@ -1,11 +1,8 @@
-import { DocxLoader } from "langchain/document_loaders/fs/docx";
+import mammoth from "mammoth";
 
+/* Read the plain text paragraphs of a .docx file */
 export async function loadDocxDocumentContent(path: string) {
-  const loader = new DocxLoader(path);
-
-  const docs = await loader.load();
-
-  const pageContent = docs[0].pageContent;
+  const { value: pageContent } = await mammoth.extractRawText({ path });
 
   const clearedContent = pageContent
     .replace(/[\n\r]+/g, "\n")
