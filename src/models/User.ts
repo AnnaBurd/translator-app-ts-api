@@ -34,6 +34,13 @@ export interface IUser {
   usageMonth?: string;
   status: "active" | "inactive" | "blocked";
   photoUrl?: string;
+  photo?: IUserPhoto;
+}
+
+export interface IUserPhoto {
+  data: Buffer;
+  contentType: string;
+  updatedAt: Date;
 }
 
 export interface IUserMethods {
@@ -74,7 +81,16 @@ const schema = new Schema<IUser, UserModel, IUserMethods>({
     default: () => new Date().toISOString().slice(0, 7),
   },
   status: { type: String, default: "inactive" },
-  photoUrl: String,
+  photoUrl: String, // relative url of the photo endpoint, e.g. /api/users/<id>/photo?v=<timestamp>
+  // Avatar bytes (compressed to ~256x256 WebP by the client), excluded from queries unless selected explicitly with "+photo"
+  photo: {
+    type: {
+      data: Buffer,
+      contentType: String,
+      updatedAt: Date,
+    },
+    select: false,
+  },
 });
 
 schema.index({ status: 1 });

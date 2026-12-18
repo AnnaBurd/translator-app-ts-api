@@ -48,6 +48,8 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
       return res.status(426).json({ error: err, errMessage: err.message });
     case AppErrorName.BudgetExceeded:
       return res.status(503).json({ error: err, errMessage: err.message });
+    case "MulterError": // e.g. uploaded photo is too large
+      return res.status(400).json({ error: err, errMessage: err.message });
     default:
       return res.status(500).json({ error: err, errMessage: err.message });
   }
