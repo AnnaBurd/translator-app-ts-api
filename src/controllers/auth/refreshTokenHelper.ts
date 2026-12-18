@@ -25,7 +25,7 @@ export const attachRefreshToken = (value: string, res: Response) => {
   // Production mode
   return res.cookie(TOKEN_NAME, value, {
     maxAge: TOKEN_EXPIRES_IN,
-    sameSite: "none",
+    sameSite: "lax", // frontend and api share the same site (geotranslate.app / api.geotranslate.app)
     secure: true,
     httpOnly: true,
   });
@@ -42,7 +42,7 @@ export const detatchRefreshToken = (res: Response) => {
   return res.clearCookie(TOKEN_NAME, {
     httpOnly: true,
     secure: true,
-    sameSite: "none",
+    sameSite: "lax", // frontend and api share the same site (geotranslate.app / api.geotranslate.app)
   });
 };
 
