@@ -1,4 +1,5 @@
 // Load variables from .env file to the node environment (no-op in production, where the platform injects them)
+import dns from "node:dns";
 import * as dotenv from "dotenv";
 dotenv.config({ quiet: true });
 
@@ -7,6 +8,11 @@ const list = (value?: string) =>
     .split(",")
     .map((item) => item.trim())
     .filter(Boolean);
+
+// Optional DNS servers for Node's own lookups (e.g. the mongodb+srv SRV record), for machines whose
+// local resolver (a VPN or DNS proxy on 127.0.0.1) refuses them. Example: DNS_SERVERS=1.1.1.1,8.8.8.8
+const DNS_SERVERS = list(process.env.DNS_SERVERS);
+if (DNS_SERVERS.length > 0) dns.setServers(DNS_SERVERS);
 
 // Application
 export const NODE_ENV = process.env.NODE_ENV;
